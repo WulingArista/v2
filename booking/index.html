@@ -274,6 +274,7 @@ async function kirim(e) {
     return;
   }
 
+  pesan('', '');
   var content = document.querySelector('.content');
   content.innerHTML =
     '<div style="text-align:center;padding:35px 15px;">' +
@@ -281,7 +282,7 @@ async function kirim(e) {
     '<h2 style="margin:0 0 10px;color:#166534;">Booking Berhasil Dibuat</h2>' +
     '<p style="font-size:16px;color:#374151;margin:0 0 8px;">Terima kasih. Booking service Anda sudah masuk ke sistem kami.</p>' +
     '<p style="font-size:15px;color:#6b7280;margin:0 0 20px;">ID Booking: <b id="idBooking" style="color:#c1121f;"></b></p>' +
-    '<button id="btnBookingLagi" style="background:#c1121f;color:white;border:none;border-radius:14px;padding:14px 20px;font-weight:800;cursor:pointer;font-size:15px;">Tambah Booking Lagi</button>' +
+    '<button type="button" id="btnBookingLagi" style="background:#c1121f;color:white;border:none;border-radius:14px;padding:14px 20px;font-weight:800;cursor:pointer;font-size:15px;">Tambah Booking Lagi</button>' +
     '</div>';
   document.getElementById('idBooking').textContent = res.data.bookingId || '';
   document.getElementById('btnBookingLagi').addEventListener('click', function() { location.reload(); });
