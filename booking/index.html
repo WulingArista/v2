@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Booking Service Wuling</title>
+<style>
+:root{--red:#c1121f;--dark:#111827;--muted:#6b7280;--line:#e5e7eb;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#f8fafc,#e5e7eb);color:var(--dark);padding:12px 0 40px}
+.wrap{max-width:920px;margin:0 auto;padding:22px}
+.card{background:#fff;border-radius:22px;box-shadow:0 18px 45px rgba(15,23,42,.12);overflow:hidden;border:1px solid var(--line)}
+.head{padding:26px;background:#fff;display:flex;gap:18px;align-items:center;border-bottom:1px solid var(--line)}
+.logo{width:82px;max-height:70px;object-fit:contain}
+.brand h1{margin:0;font-size:25px}
+.brand p{margin:6px 0 0;color:var(--muted)}
+.content{padding:26px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}
+.full{grid-column:1/-1}
+label{font-weight:700;font-size:13px}
+input,select,textarea{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;font-size:15px;background:#fff;font-family:inherit}
+textarea{min-height:92px;resize:vertical}
+button{border:0;border-radius:14px;padding:14px 18px;font-weight:800;cursor:pointer;font-size:15px}
+button:disabled{opacity:.6;cursor:not-allowed}
+.btn{background:var(--red);color:#fff}
+.secondary{background:#111827;color:#fff}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin-top:8px}
+.slot{border:1px solid var(--line);background:#fff;border-radius:13px;padding:10px;text-align:center;cursor:pointer}
+.slot.active{border-color:var(--red);background:#fff1f2;color:var(--red);font-weight:800}
+.slot.full{opacity:.45;cursor:not-allowed;background:#f3f4f6}
+.slot small{display:block;color:var(--muted);margin-top:4px}
+.alert{display:none;margin-top:16px;padding:14px;border-radius:14px}
+.alert.ok{background:#dcfce7;color:#166534;display:block}
+.alert.err{background:#fee2e2;color:#991b1b;display:block}
+.alert.info{background:#eff6ff;color:#1e40af;display:block}
+.actions{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted);line-height:1.45}
+.booking-note{margin-top:18px;padding:14px 16px;border-radius:14px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:13px;line-height:1.45}
+.booking-note b{color:#7c2d12}
+.footer{padding:16px 26px;background:#f9fafb;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.btn-wa,.btn-map{color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:filter .2s}
+.btn-wa{background:#25D366}
+.btn-map{background:#3b82f6}
+.btn-wa:hover,.btn-map:hover{filter:brightness(.95)}
+.hp-field{position:absolute;left:-9999px;top:-9999px;height:0;width:0;overflow:hidden}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:12px}.content{padding:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="muat" class="card"><div class="content" style="text-align:center;color:#6b7280">Memuat form booking...</div></div>
+  <div id="galat" class="card" style="display:none"><div class="content" id="galatIsi" style="text-align:center;color:#991b1b;font-weight:700"></div></div>
+
+  <div id="app" class="card" style="display:none">
+    <div class="head">
+      <img id="logo" class="logo" alt="Logo" style="display:none" onerror="this.style.display='none'">
+      <div class="brand">
+        <h1 id="dealerName"></h1>
+        <p id="dealerAddress"></p>
+      </div>
+    </div>
+
+    <div class="content">
+      <form id="bookingForm" autocomplete="off">
+        <div class="grid">
+          <div class="field"><label>Nama Customer *</label><input name="nama" required placeholder="Nama lengkap"></div>
+          <div class="field"><label>No WhatsApp *</label><input name="hp" required inputmode="tel" placeholder="08xxxxxxxxxx"></div>
+          <div class="field"><label>Model Kendaraan *</label><select name="model" id="model" required></select></div>
+          <div class="field"><label>No Polisi *</label><input name="nopol" required placeholder="BE 1234 XX"></div>
+          <div class="field"><label>Kilometer</label><input name="km" inputmode="numeric" placeholder="Contoh: 25000"></div>
+          <div class="field"><label>Jenis Service *</label><select name="jenis" id="jenis" required></select></div>
+          <div class="field"><label>Tanggal Service *</label><input type="date" name="tanggal" id="tanggal" required></div>
+
+          <div class="field full">
+            <label>Jam Service *</label>
+            <input type="hidden" name="jam" id="jam">
+            <div id="slotInfo" class="note">Pilih tanggal terlebih dahulu untuk melihat slot.</div>
+            <div id="slots" class="slots"></div>
+          </div>
+
+          <div class="field full">
+            <label>Catatan</label>
+            <textarea name="keluhan" maxlength="500" placeholder="Tulis catatan terkait kendaraan."></textarea>
+          </div>
+
+          <div class="hp-field" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+        </div>
+
+        <div class="booking-note">
+          <b>Catatan:</b> Booking yang masuk akan diverifikasi terlebih dahulu oleh tim Service Advisor.
+          Jadwal dianggap valid setelah mendapatkan konfirmasi dari admin booking.
+        </div>
+
+        <div id="message" class="alert"></div>
+
+        <div class="actions">
+          <button class="btn" id="submitBtn" type="submit">Buat Booking</button>
+          <button class="secondary" type="button" id="resetBtn">Reset</button>
+          <a id="btnCs" class="btn-wa" target="_blank" rel="noopener" style="display:none">💬 Bantuan CS</a>
+          <a id="btnMap" class="btn-map" target="_blank" rel="noopener" style="display:none">📍 Lokasi Dealer</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="footer">
+      Pastikan No. Whatsapp aktif, Service Advisor akan mengkonfirmasi bookingan anda,Untuk info lebih lanjut dan reschedule jadwal silahkan menghubungi customer service kami.
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+<script>
+// Staging: config ada di repo v2. Saat pindah ke produksi, ganti ke:
+// https://raw.githubusercontent.com/WulingArista/dealer-config/main/config.json
+var CONFIG_URL = '../config.json';
+
+var db = null, cfg = {}, slotSeq = 0, sibuk = false;
+
+function g(id) { return document.getElementById(id); }
+function tampil(id) {
+  ['muat', 'galat', 'app'].forEach(function(x) { g(x).style.display = (x === id) ? 'block' : 'none'; });
+}
+function galat(teks) { g('galatIsi').textContent = teks; tampil('galat'); }
+
+function pesan(tipe, teks) {
+  var el = g('message');
+  el.className = tipe ? 'alert ' + tipe : 'alert';
+  el.textContent = teks || '';
+}
+
+function tambahHari(iso, n) {
+  var d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function tglIndo(iso) { return iso.split('-').reverse().join('/'); }
+
+async function mulai() {
+  var kode = (new URLSearchParams(location.search).get('dealer') || '').toUpperCase().trim();
+  if (!kode) { galat('Kode dealer tidak ada pada link. Contoh: ?dealer=LPG'); return; }
+  try {
+    var r = await fetch(CONFIG_URL + (CONFIG_URL.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now());
+    if (!r.ok) throw new Error('config');
+    var c = await r.json();
+    var d = c[kode];
+    if (!d || !d.supabaseUrl || !d.supabaseKey) { galat('Kode dealer "' + kode + '" tidak valid.'); return; }
+    db = window.supabase.createClient(d.supabaseUrl, d.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    var res = await db.rpc('booking_awal');
+    if (res.error || !res.data || !res.data.success) { galat('Gagal memuat data awal. Coba muat ulang halaman.'); return; }
+    terapkan(res.data);
+  } catch (e) {
+    galat('Gagal memuat halaman. Periksa koneksi internet Anda lalu muat ulang.');
+  }
+}
+
+function isiSelect(id, list, placeholder) {
+  var el = g(id);
+  el.innerHTML = '';
+  el.appendChild(new Option(placeholder, ''));
+  (list || []).forEach(function(x) { el.appendChild(new Option(x, x)); });
+}
+
+function terapkan(data) {
+  cfg = data.config || {};
+  document.title = 'Booking Service ' + (cfg.namaDealer || 'Wuling');
+  g('dealerName').textContent = cfg.namaDealer || '';
+  g('dealerAddress').textContent = cfg.alamatDealer || 'Silakan isi data booking service Anda.';
+  if (cfg.logoUrl) { g('logo').src = cfg.logoUrl; g('logo').style.display = 'block'; }
+
+  isiSelect('model', data.modelList, 'Pilih model');
+  isiSelect('jenis', data.jenisServiceList, 'Pilih jenis service');
+
+  g('tanggal').min = tambahHari(cfg.hariIni, cfg.minHari);
+  g('tanggal').max = tambahHari(cfg.hariIni, cfg.maxHari);
+
+  if (cfg.picBookingWa) {
+    var cs = g('btnCs');
+    cs.href = 'https://wa.me/' + cfg.picBookingWa + '?text=' + encodeURIComponent('Halo CS Booking, saya butuh bantuan saat mengisi form booking online.');
+    cs.style.display = 'inline-flex';
+  }
+  if (cfg.linkMaps) {
+    var mp = g('btnMap');
+    mp.href = cfg.linkMaps;
+    mp.style.display = 'inline-flex';
+  }
+
+  g('tanggal').addEventListener('change', muatSlot);
+  g('bookingForm').addEventListener('submit', kirim);
+  g('resetBtn').addEventListener('click', resetForm);
+  setupAutoFormat();
+  tampil('app');
+}
+
+async function muatSlot() {
+  var tgl = g('tanggal').value;
+  var seq = ++slotSeq;
+  g('jam').value = '';
+  g('slots').innerHTML = '';
+  if (!tgl) { g('slotInfo').textContent = 'Pilih tanggal terlebih dahulu untuk melihat slot.'; return; }
+  g('slotInfo').textContent = 'Memeriksa slot tersedia...';
+  var res = await db.rpc('booking_slot', { p_tanggal: tgl });
+  if (seq !== slotSeq) return;   // tanggal sudah diganti lagi
+  renderSlot(res, tgl);
+}
+
+function renderSlot(res, tgl) {
+  var info = g('slotInfo'), box = g('slots');
+  box.innerHTML = '';
+  if (res.error || !res.data) { info.textContent = 'Gagal memuat slot. Coba pilih tanggal lagi.'; return; }
+  var d = res.data;
+  if (!d.success) { info.textContent = d.message || 'Gagal memuat slot.'; return; }
+
+  if (d.closed) {
+    info.textContent = d.message;
+    if (cfg.picBookingWa) {
+      info.appendChild(document.createElement('br'));
+      info.appendChild(document.createElement('br'));
+      var a = document.createElement('a');
+      a.href = 'https://wa.me/' + cfg.picBookingWa + '?text=' + encodeURIComponent('Halo, saya ingin booking service secara manual untuk tanggal ' + tglIndo(tgl) + '.');
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Booking Manual via WhatsApp PIC';
+      a.style.cssText = 'display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px;font-weight:800';
+      info.appendChild(a);
+    }
+    return;
+  }
+  if (!d.slots || !d.slots.length) { info.textContent = 'Tidak ada slot tersedia.'; return; }
+
+  info.textContent = 'Pilih salah satu jam tersedia:';
+  d.slots.forEach(function(s) {
+    var div = document.createElement('div');
+    div.className = 'slot' + (s.full ? ' full' : '');
+    var b = document.createElement('b');
+    b.textContent = s.jam;
+    div.appendChild(b);
+    if (s.full) { var sm = document.createElement('small'); sm.textContent = 'Penuh'; div.appendChild(sm); }
+    else {
+      div.addEventListener('click', function() {
+        document.querySelectorAll('.slot').forEach(function(x) { x.classList.remove('active'); });
+        div.classList.add('active');
+        g('jam').value = s.jam;
+      });
+    }
+    box.appendChild(div);
+  });
+}
+
+async function kirim(e) {
+  e.preventDefault();
+  if (sibuk) return;
+  var data = Object.fromEntries(new FormData(e.target).entries());
+  if (!data.jam) { pesan('err', 'Pilih jam service terlebih dahulu.'); return; }
+
+  var btn = g('submitBtn');
+  sibuk = true;
+  btn.disabled = true;
+  btn.textContent = 'Memproses...';
+  pesan('info', 'Menyimpan booking...');
+
+  var res;
+  try { res = await db.rpc('buat_booking', { p: data }); } catch (x) { res = { error: x }; }
+  sibuk = false;
+  btn.disabled = false;
+  btn.textContent = 'Buat Booking';
+
+  if (res.error || !res.data) { pesan('err', 'Booking gagal dikirim. Periksa koneksi internet lalu coba lagi.'); return; }
+  if (!res.data.success) {
+    pesan('err', res.data.message || 'Booking gagal.');
+    if (String(res.data.message || '').toLowerCase().indexOf('penuh') > -1) muatSlot();
+    return;
+  }
+
+  var content = document.querySelector('.content');
+  content.innerHTML =
+    '<div style="text-align:center;padding:35px 15px;">' +
+    '<div style="font-size:54px;margin-bottom:12px;">✅</div>' +
+    '<h2 style="margin:0 0 10px;color:#166534;">Booking Berhasil Dibuat</h2>' +
+    '<p style="font-size:16px;color:#374151;margin:0 0 8px;">Terima kasih. Booking service Anda sudah masuk ke sistem kami.</p>' +
+    '<p style="font-size:15px;color:#6b7280;margin:0 0 20px;">ID Booking: <b id="idBooking" style="color:#c1121f;"></b></p>' +
+    '<button id="btnBookingLagi" style="background:#c1121f;color:white;border:none;border-radius:14px;padding:14px 20px;font-weight:800;cursor:pointer;font-size:15px;">Tambah Booking Lagi</button>' +
+    '</div>';
+  document.getElementById('idBooking').textContent = res.data.bookingId || '';
+  document.getElementById('btnBookingLagi').addEventListener('click', function() { location.reload(); });
+}
+
+function resetForm() {
+  g('bookingForm').reset();
+  g('slots').innerHTML = '';
+  g('jam').value = '';
+  g('slotInfo').textContent = 'Pilih tanggal terlebih dahulu untuk melihat slot.';
+  pesan('', '');
+}
+
+function setupAutoFormat() {
+  var nama = document.querySelector('input[name="nama"]');
+  var nopol = document.querySelector('input[name="nopol"]');
+  var hp = document.querySelector('input[name="hp"]');
+  var km = document.querySelector('input[name="km"]');
+  var upper = ['PT', 'CV', 'UD', 'TBK', 'KOPERASI', 'DINAS'];
+
+  function titleCase(s) {
+    return s.split(' ').map(function(w) {
+      if (!w) return w;
+      return upper.indexOf(w.toUpperCase()) > -1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    }).join(' ');
+  }
+
+  nama.addEventListener('blur', function() { nama.value = titleCase(nama.value.trim().split(' ').filter(Boolean).join(' ')); });
+
+  nopol.addEventListener('input', function() { nopol.value = nopol.value.toUpperCase(); });
+  nopol.addEventListener('blur', function() {
+    var v = nopol.value.toUpperCase().split('').filter(function(c) { return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }).join('');
+    var m = v.match(/^([A-Z]{1,2})([0-9]{1,4})([A-Z]{0,3})$/);
+    if (m) nopol.value = (m[1] + ' ' + m[2] + ' ' + m[3]).trim();
+  });
+
+  hp.addEventListener('input', function() { hp.value = hp.value.split('').filter(function(c) { return (c >= '0' && c <= '9') || c === '+'; }).join(''); });
+  km.addEventListener('input', function() { km.value = km.value.split('').filter(function(c) { return c >= '0' && c <= '9'; }).join(''); });
+}
+
+mulai();
+</script>
+</body>
+</html>
