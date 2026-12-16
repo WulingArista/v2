@@ -28,7 +28,7 @@ pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:aut
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script>
-var db = null;
+var db = null, dbAnon = null;
 function g(id) { return document.getElementById(id); }
 function ms(t) { return Math.round(performance.now() - t) + ' ms'; }
 
@@ -40,13 +40,15 @@ function ms(t) { return Math.round(performance.now() - t) + ' ms'; }
       var d = c[kode];
       if (!d || !d.supabaseUrl || !d.supabaseKey) { g('info').innerHTML = '<span class="bad">Kode dealer "' + kode + '" tidak ada di config.json (pakai ?dealer=LPG)</span>'; return; }
       db = window.supabase.createClient(d.supabaseUrl, d.supabaseKey);
+      dbAnon = window.supabase.createClient(d.supabaseUrl, d.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
       g('info').innerHTML = 'Dealer: <b>' + d.nama + '</b><br>Project: ' + d.supabaseUrl;
     })
     .catch(function(e) { g('info').innerHTML = '<span class="bad">Gagal membaca config.json: ' + e.message + '</span>'; });
 })();
 
 async function tesAnon() {
-  if (!db) return;
+  if (!dbAnon) return;
+  var db = dbAnon;
   var o = [], t;
   t = performance.now();
   var a = await db.from('pengaturan').select('kunci').limit(50);
