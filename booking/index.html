@@ -219,7 +219,7 @@ function renderSlot(res, tgl) {
       info.appendChild(document.createElement('br'));
       info.appendChild(document.createElement('br'));
       var a = document.createElement('a');
-      a.href = 'https://wa.me/' + cfg.picBookingWa + '?text=' + encodeURIComponent('Halo, saya ingin booking service secara manual untuk tanggal ' + tglIndo(tgl) + '.');
+      a.href = 'https://wa.me/' + cfg.picBookingWa + '?text=' + encodeURIComponent('Halo PIC Booking, saya ingin booking service Wuling secara manual.\n\nTanggal service: ' + tglIndo(tgl) + '\nMohon dibantu cek slot tersedia.');
       a.target = '_blank';
       a.rel = 'noopener';
       a.textContent = 'Booking Manual via WhatsApp PIC';
