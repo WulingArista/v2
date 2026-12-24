@@ -360,3 +360,10 @@ async function simpanReschedule() {
   muatData(true);
   muatNotif();
 }
+
+// dipakai Input Manual: tampilkan tanggal booking yang baru dibuat
+export function lihatTanggal(tgl) {
+  g('filterTanggal').value = tgl;
+  muatData(false);
+  muatNotif();
+}

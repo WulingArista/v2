@@ -1,6 +1,8 @@
-// main.js: pembuka aplikasi (login, kerangka, sidebar, jam, realtime)
+// main.js: pembuka aplikasi (login, kerangka, sidebar, menu, jam, realtime)
 import { S, g, muatKonfigurasi, pulihkanSesi, masuk, keluar, muatPengaturan, setting, toast } from './core.js';
-import { mulaiDaftarBooking, muatUlangDiam } from './booking.js';
+import { mulaiDaftarBooking, muatUlangDiam, lihatTanggal } from './booking.js';
+import { siapkanInputManual, bukaInputManual } from './manual.js';
+import { siapkanReminder, muatReminder, kirimReportBesok } from './laporan.js';
 
 const SB_KEY = 'wuling_admin_sidebar_mini';
 
@@ -46,6 +48,33 @@ function tutupSidebarMobile() {
   g('sbBackdrop').classList.remove('show');
 }
 
+// ---------- menu: halaman dan aksi ----------
+function tandaiMenu(id) {
+  Array.prototype.forEach.call(document.querySelectorAll('#sidebar .sb-item'), function(b) { b.classList.toggle('active', b.id === id); });
+}
+function tampilDaftar() {
+  g('mainArea').classList.remove('mode-panel');
+  g('reminderBox').style.display = 'none';
+  tandaiMenu('mn_daftar');
+  muatUlangDiam();
+}
+function tampilReminder() {
+  g('mainArea').classList.add('mode-panel');
+  g('reminderBox').style.display = 'block';
+  tandaiMenu('mn_reminder');
+  muatReminder();
+}
+
+function klikMenu(b) {
+  tutupSidebarMobile();
+  if (b.dataset.segera) { toast('info', b.dataset.segera + ' belum dipindahkan ke versi baru. Menyusul di tahap berikutnya.', 3500); return; }
+  const menu = b.dataset.menu;
+  if (menu === 'daftar') tampilDaftar();
+  else if (menu === 'reminder') tampilReminder();
+  else if (menu === 'manual') bukaInputManual();
+  else if (menu === 'report') kirimReportBesok();
+}
+
 function perbaruiJam() {
   const n = new Date();
   g('jam').textContent = n.toLocaleTimeString('id-ID');
@@ -83,11 +112,10 @@ async function bukaApp() {
       location.reload();
     });
     Array.prototype.forEach.call(document.querySelectorAll('#sidebar .sb-item'), function(b) {
-      b.addEventListener('click', function() {
-        tutupSidebarMobile();
-        if (b.dataset.segera) toast('info', b.dataset.segera + ' belum dipindahkan ke versi baru. Menyusul di tahap berikutnya.', 3500);
-      });
+      b.addEventListener('click', function() { klikMenu(b); });
     });
+    siapkanInputManual(function(tgl) { tampilDaftar(); lihatTanggal(tgl); });
+    siapkanReminder(tampilDaftar);
     window.addEventListener('resize', atur);
     perbaruiJam();
     setInterval(perbaruiJam, 1000);

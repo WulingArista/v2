@@ -143,6 +143,12 @@ export function waLink(b, tipe) {
     pesan = 'Halo Bapak/Ibu ' + b.nama + ',\n\nKami informasikan bahwa jadwal booking service Anda hari ini pukul ' + jam + ' di ' + dealer +
       ' sudah lewat, namun kami belum menerima kedatangan Bapak/Ibu.\n\nID Booking: ' + b.kode + '\nKendaraan: ' + (b.model || '') + ' (' + b.nopol +
       ')\n\nMohon informasikan apakah Bapak/Ibu masih akan datang hari ini, atau ingin melakukan reschedule ke jadwal lain.\n\nTerima kasih.\n' + dealer;
+  } else if (tipe === 'REMINDER') {
+    const alamat = setting('ALAMAT_DEALER', '');
+    pesan = 'Halo Bapak/Ibu ' + b.nama + ',\n\nKami ingin mengingatkan bahwa Anda memiliki jadwal booking service Wuling *besok*.\n\nID Booking: ' + b.kode +
+      '\nKendaraan: ' + (b.model || '') + ' (' + b.nopol + ')\nTanggal: ' + tgl + '\nJam: ' + jam + '\nJenis Service: ' + (b.jenis_service || '') +
+      '\nService Advisor: ' + sa + '\n\nMohon datang 15 menit lebih awal dari jadwal.\n\n' + (alamat ? 'Alamat: ' + alamat + '\n' : '') +
+      'Lokasi: ' + maps + (info ? '\nInfo: ' + info + '\n\n' : '\n\n') + 'Terima kasih.\n' + dealer;
   } else {
     throw new Error('Tipe WA tidak valid.');
   }
