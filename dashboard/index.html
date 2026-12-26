@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard TV</title>
+
+<link rel="manifest" href="manifest.json?v=2">
+<meta name="theme-color" content="#d71920">
+
+<style>
+/* KUNCI UTAMA: BODY MENAHAN WRAPPER TV AGAR BISA DIPUTAR */
+body { 
+  margin:0; 
+  background:#020617; 
+  overflow:hidden; 
+  width: 100vw; 
+  height: 100vh; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  font-family:'Segoe UI',Arial; 
+}
+
+/* TV WRAPPER: Komponen ini yang akan diputar 90 derajat */
+#tv-wrapper {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at top,#020617,#000);
+  color: white;
+  position: absolute;
+  transition: transform 0.4s ease-in-out, width 0.4s ease-in-out, height 0.4s ease-in-out;
+  overflow: hidden;
+}
+
+/* Komponen atas & bawah dibuat tidak boleh menyusut (flex-shrink: 0) */
+.header{ padding:18px 30px; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#d71920,#7f0000); box-shadow:0 0 40px rgba(215,25,32,.8); flex-shrink: 0; }
+.headerLeft{ display:flex; align-items:center; gap:18px; }
+.logoWuling{ height:55px; max-width:140px; object-fit:contain; animation:logoPulse 3s ease-in-out infinite; }
+@keyframes logoPulse{ 0%{transform:scale(1)} 50%{transform:scale(1.08);filter:brightness(1.3) drop-shadow(0 0 14px white)} 100%{transform:scale(1)} }
+.title{ font-size:34px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin:0; line-height: 1.1; }
+.subtitle{ font-size:14px; letter-spacing:2px; opacity:.85; transition: color 0.3s; }
+
+/* KONTROL WAKTU & TOMBOL */
+.timeBox{ display:flex; flex-direction:column; align-items:flex-end; }
+.action-btns { display: flex; gap: 8px; margin-bottom: 8px; justify-content: flex-end; }
+.time-texts { display: flex; flex-direction: column; align-items: flex-end; }
+#tanggal{ font-size:16px; opacity:.9; }
+#jam{ font-size:24px; font-weight:bold; }
+
+/* TOMBOL AKSI */
+#btnBesok { background: #f59e0b; color: #111; border: none; padding: 6px 14px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 13px; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+#btnBesok:hover { transform: translateY(-2px); filter: brightness(1.1); }
+#btnRotate { background: #475569; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 13px; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+#btnRotate:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+.cards{ display:grid; grid-template-columns:repeat(7,1fr); gap:12px; padding:15px 25px; flex-shrink: 0; }
+.card{ background:rgba(255,255,255,.05); backdrop-filter:blur(12px); border-radius:16px; padding:15px; text-align:center; }
+.card h2{ margin:0; font-size:32px; }
+
+/* KUNCI TABEL: Dibuat Flex-Grow agar elastis mengisi sisa ruang */
+.tableWrap{ flex-grow: 1; margin:0 25px 40px 25px; border-radius:16px; overflow:hidden; min-height: 0; position: relative; }
+#tableScroll{ height:100%; overflow-y:auto; transform: translateZ(0); backface-visibility: hidden; will-change: scroll-position; -webkit-overflow-scrolling: touch; }
+#tableScroll::-webkit-scrollbar { width: 6px; }
+#tableScroll::-webkit-scrollbar-track { background: transparent; }
+#tableScroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+table{ width:100%; border-collapse:collapse; table-layout:auto; font-size:15px; }
+th,td{ padding:9px 10px; text-align:left; }
+thead th{ position:sticky; top:0; background:#111827; z-index:5; }
+td{ border-bottom:1px solid #1f2937; white-space:normal; overflow:visible; text-overflow:clip; word-break:break-word; overflow-wrap:anywhere; line-height:1.35; vertical-align:top; }
+tbody tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.09); }
+tbody tr:nth-child(odd) { background-color: transparent; }
+tbody tr:hover { background-color: rgba(255, 255, 255, 0.15); }
+
+.status{ padding:6px 12px; border-radius:999px; font-weight:bold; display:inline-block; }
+.PENDING{ background:#f59e0b; color:#111; } .CONFIRM{ background:#2563eb; } .CHECK\.IN{ background:#7c3aed; }
+.PROSES{ background:#111; border:1px solid #555; } .SELESAI{ background:#16a34a; } .CLOSED{ background:#64748b; }
+.CANCEL{ background:#ef4444; color:white; } .NO\.SHOW{ background:#f97316; color:white; }
+.jenis{ background:#1d4ed8; padding:4px 10px; border-radius:6px; font-size:14px; }
+.newRow{ background:#022c22!important; }
+.empty{ text-align:center; color:#94a3b8; font-size:22px; padding:30px; }
+
+/* MARQUEE TEKS BERJALAN */
+.marquee{ position:absolute; bottom:0; width:100%; height:40px; background:#020617; overflow:hidden; display:flex; align-items:center; }
+.track{ display:flex; white-space:nowrap; animation:marqueeMove 25s linear infinite; }
+.track span{ padding-right:60px; background:linear-gradient(90deg,#22c55e,#4ade80,#22c55e); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-weight:700; }
+@keyframes marqueeMove{ from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* =========================================================
+   STYLE UNTUK MODE PORTRAIT (HP AUTO & MANUAL ROTATE TV)
+   ========================================================= */
+@media screen and (orientation: portrait) {
+  .header { padding: 12px 16px; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .title { font-size: 24px!important; }
+  .subtitle { font-size: 11px!important; letter-spacing: 1px!important; }
+  .logoWuling { height: 42px!important; }
+  .timeBox { flex-direction: row-reverse; justify-content: space-between; width: 100%; align-items: center; margin-top: 5px; }
+  .action-btns { flex-direction: column; gap: 5px; margin-bottom: 0; }
+  .time-texts { align-items: flex-start; }
+  #jam { font-size: 20px!important; }
+  .cards { grid-template-columns: repeat(2, 1fr)!important; gap: 8px!important; padding: 10px!important; }
+  .card { padding: 10px!important; border-radius: 12px!important; }
+  .card h2 { font-size: 22px!important; }
+  .tableWrap { margin: 0 10px 32px 10px !important; }
+  table { font-size: 12px!important; }
+  th, td { padding: 6px!important; }
+  .jenis { font-size: 11px!important; padding: 3px 6px!important; }
+  .status { font-size: 11px!important; padding: 4px 8px!important; }
+  .marquee { height: 32px!important; }
+}
+
+/* KELAS PAKSAAN (FORCE PORTRAIT) UNTUK TOMBOL ROTATE MANUAL */
+.is-portrait .header { padding: 12px 16px; flex-direction: column; align-items: flex-start; gap: 10px; }
+.is-portrait .title { font-size: 24px!important; }
+.is-portrait .subtitle { font-size: 11px!important; letter-spacing: 1px!important; }
+.is-portrait .logoWuling { height: 42px!important; }
+.is-portrait .timeBox { flex-direction: row-reverse; justify-content: space-between; width: 100%; align-items: center; margin-top: 5px; }
+.is-portrait .action-btns { flex-direction: column; gap: 5px; margin-bottom: 0; }
+.is-portrait .time-texts { align-items: flex-start; }
+.is-portrait #jam { font-size: 20px!important; }
+.is-portrait .cards { grid-template-columns: repeat(2, 1fr)!important; gap: 8px!important; padding: 10px!important; }
+.is-portrait .card { padding: 10px!important; border-radius: 12px!important; }
+.is-portrait .card h2 { font-size: 22px!important; }
+.is-portrait .tableWrap { margin: 0 10px 32px 10px !important; }
+.is-portrait table { font-size: 12px!important; }
+.is-portrait th, .is-portrait td { padding: 6px!important; }
+.is-portrait .jenis { font-size: 11px!important; padding: 3px 6px!important; }
+.is-portrait .status { font-size: 11px!important; padding: 4px 8px!important; }
+.is-portrait .marquee { height: 32px!important; }
+
+/* --- RESPONSIVE KHUSUS HP MENDATAR (LANDSCAPE KECIL) --- */
+@media(max-height: 500px) {
+  .header { padding: 6px 15px; }
+  .logoWuling { height: 30px; }
+  .title { font-size: 16px; margin-bottom: 2px; }
+  .subtitle { font-size: 9px; letter-spacing: 1px; }
+  #jam { font-size: 15px; }
+  #tanggal { font-size: 10px; }
+  .cards { padding: 6px 15px; gap: 6px; }
+  .card { padding: 5px; border-radius: 10px; }
+  .card h2 { font-size: 18px; }
+  .tableWrap { margin: 0 15px 30px 15px; }
+  th, td { padding: 4px 6px; font-size: 11px; }
+  .marquee { height: 26px; }
+  .track span { font-size: 11px; }
+  #btnBesok, #btnRotate { padding: 4px 10px; font-size: 11px; }
+}
+
+#loginTv{ position:fixed; inset:0; z-index:9999999; background:#0b1220; display:none; align-items:center; justify-content:center; padding:24px; }
+#loginTv .kotak{ width:100%; max-width:420px; background:#111c33; border:1px solid #1f2d4d; border-radius:20px; padding:28px; color:#fff; font-family:inherit; }
+#loginTv h1{ margin:0 0 4px; font-size:22px; }
+#loginTv p{ margin:0 0 14px; color:#94a3b8; font-size:14px; }
+#loginTv label{ display:block; margin:12px 0 4px; font-size:12px; font-weight:800; color:#cbd5e1; }
+#loginTv input{ width:100%; padding:13px; border-radius:12px; border:1px solid #334155; background:#0b1220; color:#fff; font-size:16px; box-sizing:border-box; }
+#loginTv button{ width:100%; margin-top:18px; padding:14px; border:0; border-radius:12px; background:#d71920; color:#fff; font-weight:900; font-size:16px; cursor:pointer; }
+#loginTv button:disabled{ opacity:.6; }
+#loginTv .err{ color:#fca5a5; font-size:13px; font-weight:700; margin-top:10px; min-height:18px; }
+#offlineDot{ display:none; position:fixed; left:10px; bottom:10px; z-index:99999; background:#ef4444; color:#fff; padding:4px 10px; border-radius:10px; font-size:12px; font-weight:800; }
+</style>
+<body>
+
+<div id="tv-wrapper">
+
+  <div class="header">
+    <div class="headerLeft">
+      <div>
+        <img class="logoWuling" id="logoWuling" src="logo-header.png" alt="Wuling">
+      </div>
+      <div>
+        <div class="title" id="tvDealer">&nbsp;</div>
+        <div class="subtitle" id="tvSubtitle">APPOINTMENT CONTROL BOARD</div>
+      </div>
+    </div>
+    <div class="timeBox">
+      <div class="action-btns">
+        <button id="btnRotate" onclick="rotateScreen()">🔄 Rotate</button>
+        <button id="btnBesok" onclick="toggleBesok()">📅 Preview Besok</button>
+      </div>
+      <div class="time-texts">
+        <div id="tanggal"></div>
+        <div id="jam"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><h2 id="total">0</h2> Total</div>
+    <div class="card"><h2 id="cancel" style="color:#ef4444; text-shadow: 0 0 10px rgba(239,68,68,0.5);">0</h2> Cancel</div>
+    <div class="card"><h2 id="noshow" style="color:#f97316; text-shadow: 0 0 10px rgba(249,115,22,0.5);">0</h2> No Show</div>
+    <div class="card"><h2 id="checkin">0</h2> Check In</div>
+    <div class="card"><h2 id="proses">0</h2> Proses</div>
+    <div class="card"><h2 id="selesai">0</h2> Selesai</div>
+    <div class="card"><h2 id="closed">0</h2> Closed</div>
+  </div>
+
+  <div class="tableWrap">
+  <div id="tableScroll">
+  <table>
+  <thead>
+  <tr><th>Jam</th><th>Customer</th><th>No Polisi</th><th>Kendaraan</th><th>SA</th><th>Jenis Service</th><th>Status</th></tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+  </table>
+  </div>
+  </div>
+
+    <div class="marquee"><div class="track" id="runningTrack"></div></div>
+</div>
+
+</div>
+
+<div id="offlineDot">OFFLINE: mencoba lagi...</div>
+
+<div id="loginTv">
+  <form class="kotak" id="formLoginTv" autocomplete="on">
+    <h1 id="loginJudul">Dashboard TV</h1>
+    <p>Masuk sekali dengan akun TV. Setelah itu layar akan langsung tampil setiap dibuka.</p>
+    <label for="tvEmail">Email</label>
+    <input id="tvEmail" type="text" inputmode="email" autocomplete="username" autocapitalize="none" required>
+    <label for="tvPass">Password</label>
+    <input id="tvPass" type="password" autocomplete="current-password" required>
+    <div class="err" id="tvErr"></div>
+    <button type="submit" id="tvBtn">Masuk</button>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(err => console.error(err));
+}
+
+// ==============================================
+// SISTEM SMART ROTATE (AUTO & MANUAL)
+// ==============================================
+let currentRotateState = parseInt(localStorage.getItem('tvRotateState')) || 0; 
+
+function applyRotation() {
+  const wrapper = document.getElementById('tv-wrapper');
+  if (window.innerHeight > window.innerWidth) {
+     wrapper.style.width = '100vw'; wrapper.style.height = '100vh';
+     wrapper.style.transform = 'rotate(0deg)'; wrapper.classList.remove('is-portrait');
+     return; 
+  }
+  if (currentRotateState === 1) {
+     wrapper.style.width = '100vh'; wrapper.style.height = '100vw';
+     wrapper.style.transform = 'rotate(90deg)'; wrapper.classList.add('is-portrait');
+  } else if (currentRotateState === 2) {
+     wrapper.style.width = '100vh'; wrapper.style.height = '100vw';
+     wrapper.style.transform = 'rotate(-90deg)'; wrapper.classList.add('is-portrait');
+  } else {
+     wrapper.style.width = '100vw'; wrapper.style.height = '100vh';
+     wrapper.style.transform = 'rotate(0deg)'; wrapper.classList.remove('is-portrait');
+  }
+}
+
+function rotateScreen() {
+  currentRotateState = (currentRotateState + 1) % 3;
+  localStorage.setItem('tvRotateState', currentRotateState);
+  applyRotation();
+}
+window.addEventListener('resize', applyRotation);
+
+
+// ==============================================
+// DATA: Supabase (menggantikan Google Apps Script)
+// ==============================================
+const CONFIG_URL = '../config.json';   // staging; saat produksi: raw dealer-config/config.json
+const POLL_MS = 10000;
+let db = null, kodeDealer = '', fetchCounter = 0, gagalBeruntun = 0, sudahMulai = false;
+
+let lastIds = [];
+let adaRenderAwal = false;
+let isViewingBesok = false;
+let memoriHariIni = [];
+let memoriBesok = [];
+
+function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+function $(id){ return document.getElementById(id); }
+
+function updateClock(){
+  const n = new Date(); $('jam').innerText = n.toLocaleTimeString('id-ID');
+  $('tanggal').innerText = n.toLocaleDateString('id-ID',{ weekday:'long', day:'2-digit', month:'long', year:'numeric' });
+}
+
+function toggleBesok() {
+  isViewingBesok = !isViewingBesok;
+  const btn = $('btnBesok');
+  const subtitle = $('tvSubtitle');
+  if (isViewingBesok) {
+     btn.innerHTML = '⬅️ Kembali ke Hari Ini';
+     btn.style.background = '#3b82f6'; btn.style.color = '#fff';
+     subtitle.innerHTML = 'PREVIEW BOOKING H-1 (BESOK)'; subtitle.style.color = '#fde047';
+  } else {
+     btn.innerHTML = '📅 Preview Besok';
+     btn.style.background = '#f59e0b'; btn.style.color = '#111';
+     subtitle.innerHTML = 'APPOINTMENT CONTROL BOARD'; subtitle.style.color = 'inherit';
+  }
+  exactScroll = 0;
+  const el = $('tableScroll');
+  if(el) el.scrollTop = 0;
+  renderLayar();
+}
+
+function tampilLogin(pesan) {
+  $('loginTv').style.display = 'flex';
+  $('tvErr').textContent = pesan || '';
+}
+
+function setOffline(aktif) { $('offlineDot').style.display = aktif ? 'block' : 'none'; }
+
+async function loadData() {
+  if (!db) return;
+  const my = ++fetchCounter;
+  let r;
+  try { r = await db.rpc('tv_data'); } catch (e) { r = { error: e }; }
+  if (my !== fetchCounter) return;
+  if (r.error || !r.data) {
+    gagalBeruntun++;
+    if (gagalBeruntun >= 2) setOffline(true);
+    console.error('Data gagal dimuat, akan dicoba lagi...', r.error);
+    return;
+  }
+  if (r.data.success === false) {
+    console.error(r.data.message);
+    db.auth.signOut();
+    tampilLogin('Akun ini tidak punya akses ke Dashboard TV.');
+    return;
+  }
+  gagalBeruntun = 0; setOffline(false);
+  memoriHariIni = r.data.hariIni || [];
+  memoriBesok = r.data.besok || [];
+  renderLayar();
+}
+
+function renderLayar() {
+  const list = isViewingBesok ? memoriBesok : memoriHariIni;
+
+  $('total').innerText = list.length;
+  $('cancel').innerText = list.filter(r => String(r.status).toUpperCase() === 'CANCEL').length;
+  $('noshow').innerText = list.filter(r => String(r.status).toUpperCase() === 'NO SHOW').length;
+  $('checkin').innerText = list.filter(r => String(r.status).toUpperCase() === 'CHECK IN').length;
+  $('proses').innerText = list.filter(r => String(r.status).toUpperCase() === 'PROSES').length;
+  $('selesai').innerText = list.filter(r => String(r.status).toUpperCase() === 'SELESAI').length;
+  $('closed').innerText = list.filter(r => String(r.status).toUpperCase() === 'CLOSED').length;
+
+  const tbody = $('tbody'); tbody.innerHTML='';
+  let ids = []; let run = []; let html = '';
+
+  if(!list.length){
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Belum ada appointment ' + (isViewingBesok ? 'untuk besok.' : 'hari ini.') + '</td></tr>';
+    if(!isViewingBesok) { $('runningTrack').innerHTML = '<span>Belum ada appointment hari ini</span><span>Belum ada appointment hari ini</span>'; lastIds = []; adaRenderAwal = true; }
+    else { $('runningTrack').innerHTML = '<span style="color:#fde047">Mode Preview H-1 Aktif</span><span style="color:#fde047">Mode Preview H-1 Aktif</span>'; }
+    return;
+  }
+
+  list.forEach(r=>{
+    const rawStatus = String(r.status || '').toUpperCase();
+    const id = (r.id || '') + r.nama + r.jam;
+    ids.push(id);
+
+    if(!['CANCEL', 'NO SHOW', 'SELESAI', 'CLOSED'].includes(rawStatus)){ run.push(esc(r.nama) + ' (' + esc(r.nopol) + ') - ' + esc(r.jam)); }
+
+    const cls = rawStatus.replace(/\s+/g,'.');
+    const isBatal = ['CANCEL', 'NO SHOW'].includes(rawStatus);
+    const opacityStyle = isBatal ? 'opacity: 0.4;' : '';
+    const newRowStyle = (!isViewingBesok && adaRenderAwal && !lastIds.includes(id)) ? 'newRow' : '';
+
+    html +=
+      '<tr class="' + newRowStyle + '" style="' + opacityStyle + '">' +
+      '<td>' + esc(r.jam) + '</td><td>' + esc(r.nama) + '</td><td>' + esc(r.nopol) + '</td><td>' + esc(r.model) + '</td>' +
+      '<td>' + esc(r.sa) + '</td><td><span class="jenis">' + esc(r.jenis) + '</span></td>' +
+      '<td><span class="status ' + esc(cls) + '">' + esc(r.status) + '</span></td></tr>';
+  });
+  tbody.innerHTML = html;
+
+  if(!isViewingBesok) {
+     const text = run.length > 0 ? run.join('  •  ') : 'Semua kendaraan selesai diproses atau dibatalkan.';
+     $('runningTrack').innerHTML = '<span>' + text + '</span><span>' + text + '</span>';
+     lastIds = ids; adaRenderAwal = true;
+  } else {
+     $('runningTrack').innerHTML = '<span style="color:#fde047">🛠️ MODE PREVIEW H-1 (BESOK) AKTIF 🛠️</span><span style="color:#fde047">🛠️ MODE PREVIEW H-1 (BESOK) AKTIF 🛠️</span>';
+  }
+}
+
+// ENGINE AUTOMATIC & MANUAL SMART SCROLL
+let isPaused = false; let scrollDirection = "down"; let exactScroll = 0; let touchTimeout = null;
+
+function pauseScrollForManual() {
+  isPaused = true; clearTimeout(touchTimeout);
+  touchTimeout = setTimeout(() => { isPaused = false; const el = $('tableScroll'); if (el) exactScroll = el.scrollTop; }, 4000);
+}
+
+function autoScrollLoop(){
+  if (!isPaused) {
+    const el = $('tableScroll');
+    if(el) {
+      const max = el.scrollHeight - el.clientHeight;
+      if(max > 0) {
+        if (el.scrollTop === 0 && exactScroll > 1) exactScroll = 0;
+        if (scrollDirection === "down") {
+          exactScroll += 0.3; el.scrollTop = exactScroll;
+          if(el.scrollTop >= max - 2){ isPaused = true; scrollDirection = "up"; setTimeout(() => { isPaused = false; }, 1500); }
+        } else if (scrollDirection === "up") {
+          exactScroll -= 4; el.scrollTop = exactScroll;
+          if(el.scrollTop <= 0) { exactScroll = 0; el.scrollTop = 0; isPaused = true; scrollDirection = "down"; setTimeout(() => { isPaused = false; }, 3000); }
+        }
+      }
+    }
+  }
+  requestAnimationFrame(autoScrollLoop);
+}
+
+const tableEl = $('tableScroll');
+if (tableEl) {
+  tableEl.addEventListener('touchstart', pauseScrollForManual, {passive: true});
+  tableEl.addEventListener('touchmove', pauseScrollForManual, {passive: true});
+  tableEl.addEventListener('wheel', pauseScrollForManual, {passive: true});
+}
+
+// ==============================================
+// MULAI: konfigurasi cabang, login sekali, lalu polling
+// ==============================================
+function mulaiTampil() {
+  if (sudahMulai) { loadData(); return; }
+  sudahMulai = true;
+  loadData();
+  setInterval(loadData, POLL_MS);
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) loadData(); });
+}
+
+async function terapkanTampilanDealer() {
+  try {
+    const r = await db.from('pengaturan').select('kunci,nilai').in('kunci', ['NAMA_DEALER', 'LOGO_URL']);
+    const set = {}; (r.data || []).forEach(x => { set[x.kunci] = x.nilai; });
+    if (set.NAMA_DEALER) { $('tvDealer').textContent = set.NAMA_DEALER; document.title = 'Dashboard TV - ' + set.NAMA_DEALER; $('loginJudul').textContent = set.NAMA_DEALER; }
+    const logo = $('logoWuling');
+    logo.onerror = function() { logo.onerror = null; if (set.LOGO_URL) logo.src = set.LOGO_URL; else logo.style.display = 'none'; };
+  } catch (e) { console.error(e); }
+}
+
+async function peranBolehTv() {
+  const { data } = await db.auth.getSession();
+  if (!data || !data.session) return false;
+  const p = await db.from('profiles').select('role,aktif').eq('id', data.session.user.id).maybeSingle();
+  return !!(p.data && p.data.aktif && ['tv', 'admin', 'cro', 'sa', 'foreman'].indexOf(p.data.role) > -1);
+}
+
+async function mulai() {
+  kodeDealer = (new URLSearchParams(location.search).get('dealer') || '').toUpperCase().trim();
+  if (!kodeDealer) { tampilLogin('Kode dealer tidak ada pada link. Contoh: ?dealer=LPG'); $('tvBtn').disabled = true; return; }
+  let d = null;
+  try { const r = await fetch(CONFIG_URL + '?t=' + Date.now()); const c = await r.json(); d = c[kodeDealer]; } catch (e) {}
+  if (!d || !d.supabaseUrl || !d.supabaseKey) { tampilLogin('Kode dealer "' + kodeDealer + '" tidak valid atau config.json tidak terbaca.'); $('tvBtn').disabled = true; return; }
+  db = window.supabase.createClient(d.supabaseUrl, d.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'wuling-tv-' + kodeDealer.toLowerCase() } });
+  db.auth.onAuthStateChange(function(event) { if (event === 'SIGNED_OUT') tampilLogin('Sesi berakhir. Silakan masuk lagi.'); });
+  terapkanTampilanDealer();
+
+  $('formLoginTv').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = $('tvBtn'); $('tvErr').textContent = ''; btn.disabled = true; btn.textContent = 'Memeriksa...';
+    let email = $('tvEmail').value.trim();
+    if (email.indexOf('@') < 0 && d.emailDomain) email += '@' + d.emailDomain;
+    const r = await db.auth.signInWithPassword({ email: email, password: $('tvPass').value });
+    if (r.error) { $('tvErr').textContent = r.error.message === 'Invalid login credentials' ? 'Email atau password salah.' : r.error.message; }
+    else if (!(await peranBolehTv())) { await db.auth.signOut(); $('tvErr').textContent = 'Akun ini tidak untuk Dashboard TV.'; }
+    else { $('tvPass').value = ''; $('loginTv').style.display = 'none'; mulaiTampil(); }
+    btn.disabled = false; btn.textContent = 'Masuk';
+  });
+
+  if (await peranBolehTv()) mulaiTampil(); else tampilLogin('');
+}
+
+applyRotation();
+setInterval(updateClock,1000);
+requestAnimationFrame(autoScrollLoop);
+updateClock();
+mulai();
+</script>
+</body>
+</html>
